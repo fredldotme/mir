@@ -152,8 +152,15 @@ auto connect_xwayland_wl_client(
             ctx->condition_variable.notify_one();
         });
 
+    auto start_timeout = 10s;
+    auto const env_timeout_override = getenv("MIR_XWAYLAND_START_TIMEOUT");
+    if (env_timeout_override)
+    {
+        start_timeout = std::chrono::seconds{std::atoi(env_timeout_override)};
+    }
+
     std::unique_lock client_lock{ctx->mutex};
-    if (!ctx->condition_variable.wait_for(client_lock, 10s, [ctx]{ return ctx->ready; }))
+    if (!ctx->condition_variable.wait_for(client_lock, start_timeout, [ctx]{ return ctx->ready; }))
     {
         // "Shouldn't happen" but this is better than hanging.
         BOOST_THROW_EXCEPTION(std::runtime_error("Creating XWayland wl_client timed out"));
